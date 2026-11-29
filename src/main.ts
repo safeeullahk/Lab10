@@ -20,7 +20,12 @@ async function bootstrap(): Promise<void> {
     else if (/^\/[a-zA-Z0-9_-]+\.html$/.test(req.path)) target = resolve(process.cwd(), 'storefront', req.path.slice(1));
     else if (req.path === '/app.js') target = resolve(process.cwd(), 'storefront/app.js');
     else if (/^\/images\/[a-zA-Z0-9_-]+\.svg$/.test(req.path)) target = resolve(process.cwd(), 'storefront', req.path.slice(1));
-    else if (req.path === '/assets/bootstrap/bootstrap.min.css') {\n      target = [\n        resolve(process.cwd(), '..', 'assets', 'bootstrap', 'bootstrap.min.css'),\n        resolve(process.cwd(), '..', '..', 'assets', 'bootstrap', 'bootstrap.min.css'),\n      ].find(existsSync);\n    }
+    else if (req.path === '/assets/bootstrap/bootstrap.min.css') {
+      target = [
+        resolve(process.cwd(), '..', 'assets', 'bootstrap', 'bootstrap.min.css'),
+        resolve(process.cwd(), '..', '..', 'assets', 'bootstrap', 'bootstrap.min.css'),
+      ].find(existsSync);
+    }
 
     if (!target) return next();
     if (!existsSync(target)) return res.status(404).send('Not found');
