@@ -50,6 +50,6 @@ describe('LAB10 request pipeline (e2e)', () => {
     const response = await request(app.getHttpServer())
       .get('/api/products/00000000-0000-4000-8000-000000000000').set('x-api-key', 'test-key').expect(404);
     expect(response.body.error.statusCode).toBe(404);
-    expect(response.body.error.path).toBe('/api/products/missing');
+    expect(response.body.error.path).toBe('/api/products/00000000-0000-4000-8000-000000000000');
   });
 });
