@@ -22,7 +22,7 @@ describe('LAB10 request pipeline with the LAB9 product catalogue', () => {
   });
 
   afterAll(async () => {
-    await app.close();
+    if (app) await app.close();
     if (previousApiKey === undefined) delete process.env.API_KEY; else process.env.API_KEY = previousApiKey;
     if (previousDbPath === undefined) delete process.env.DB_PATH; else process.env.DB_PATH = previousDbPath;
   });
