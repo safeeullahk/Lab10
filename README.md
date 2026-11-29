@@ -8,10 +8,10 @@ A practical NestJS 11 + TypeScript API demonstrating the HTTP request lifecycle 
 HTTP request
   -> Express adapter
   -> RequestContextMiddleware (request ID)
+  -> Route matching and handler resolution
   -> Global guards (API-key authentication / @Public metadata)
   -> Global interceptors: pre-handler logging
-  -> Route matching and parameter extraction
-  -> Global ValidationPipe + DTO validation/transformation
+  -> Parameter extraction and pipes (ParseUUIDPipe + ValidationPipe / DTO validation)
   -> Controller handler
   -> Injected ProductsService
   -> Global interceptors: response envelope
