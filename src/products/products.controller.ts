@@ -1,35 +1,46 @@
-import { Body, Controller, Delete, Get, Param, ParseUUIDPipe, Patch, Post } from '@nestjs/common';
-import { AuthenticatedUser, CurrentUser } from '../common/decorators/current-user.decorator';
+import { Body, Controller, Delete, Get, NotFoundException, Param, Patch, Post, Put } from '@nestjs/common';
+import { Public } from '../common/decorators/public.decorator';
 import { CreateProductDto } from './dto/create-product.dto';
 import { UpdateProductDto } from './dto/update-product.dto';
 import { ProductsService } from './products.service';
 
+@Public()
 @Controller('products')
 export class ProductsController {
   constructor(private readonly productsService: ProductsService) {}
 
-  @Post()
-  create(@Body() dto: CreateProductDto, @CurrentUser() _user: AuthenticatedUser) {
-    return this.productsService.create(dto);
-  }
-
   @Get()
-  findAll() {
-    return this.productsService.findAll();
-  }
+  findAll() { return this.productsService.findAll(); }
 
   @Get(':id')
-  findOne(@Param('id', new ParseUUIDPipe()) id: string) {
-    return this.productsService.findOne(id);
+  findOne(@Param('id') id: string) {
+    const product = this.productsService.findOne(id);
+    if (!product) throw new NotFoundException('Product not found.');
+    return product;
+  }
+
+  @Post()
+  create(@Body() dto: CreateProductDto) { return this.productsService.create(dto); }
+
+  @Put(':id')
+  replace(@Param('id') id: string, @Body() dto: CreateProductDto) {
+    this.ensureProduct(id);
+    return this.productsService.update(id, dto);
   }
 
   @Patch(':id')
-  update(@Param('id', new ParseUUIDPipe()) id: string, @Body() dto: UpdateProductDto) {
+  update(@Param('id') id: string, @Body() dto: UpdateProductDto) {
+    this.ensureProduct(id);
     return this.productsService.update(id, dto);
   }
 
   @Delete(':id')
-  remove(@Param('id', new ParseUUIDPipe()) id: string) {
+  remove(@Param('id') id: string) {
+    this.ensureProduct(id);
     return this.productsService.remove(id);
+  }
+
+  private ensureProduct(id: string) {
+    if (!this.productsService.findOne(id)) throw new NotFoundException('Product not found.');
   }
 }

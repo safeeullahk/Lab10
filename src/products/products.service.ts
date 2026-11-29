@@ -1,49 +1,52 @@
-import { Injectable, NotFoundException } from '@nestjs/common';
-import { randomUUID } from 'node:crypto';
+import { Injectable } from '@nestjs/common';
 import { CreateProductDto } from './dto/create-product.dto';
 import { UpdateProductDto } from './dto/update-product.dto';
+
+interface ProductStore {
+  getAllProducts(): Product[];
+  getProductById(id: string): Product | null;
+  createProduct(payload: Record<string, unknown>): Product;
+  updateProduct(id: string, payload: Record<string, unknown>): Product;
+  deleteProduct(id: string): { message: string };
+}
 
 export interface Product {
   id: string;
   name: string;
+  description: string;
+  category: string;
   price: number;
-  description?: string;
-  stock?: number;
-  createdAt: string;
-  updatedAt: string;
+  image: string;
 }
+
+const { createProductStore } = require('../../services/productService') as {
+  createProductStore: (dataFile?: string) => ProductStore;
+};
 
 @Injectable()
 export class ProductsService {
-  private readonly products = new Map<string, Product>();
+  private readonly store: ProductStore;
+  constructor(dataFile?: string) {
+    this.store = createProductStore(dataFile);
+  }
 
   create(dto: CreateProductDto): Product {
-    const now = new Date().toISOString();
-    const product: Product = { id: randomUUID(), ...dto, createdAt: now, updatedAt: now };
-    this.products.set(product.id, product);
-    return product;
+    return this.store.createProduct(dto as unknown as Record<string, unknown>);
   }
 
   findAll(): Product[] {
-    return [...this.products.values()];
+    return this.store.getAllProducts();
   }
 
-  findOne(id: string): Product {
-    const product = this.products.get(id);
-    if (!product) throw new NotFoundException(`Product ${id} was not found`);
-    return product;
+  findOne(id: string): Product | null {
+    return this.store.getProductById(id);
   }
 
   update(id: string, dto: UpdateProductDto): Product {
-    const current = this.findOne(id);
-    const updated: Product = { ...current, ...dto, updatedAt: new Date().toISOString() };
-    this.products.set(id, updated);
-    return updated;
+    return this.store.updateProduct(id, dto as unknown as Record<string, unknown>);
   }
 
-  remove(id: string): { id: string; deleted: boolean } {
-    this.findOne(id);
-    this.products.delete(id);
-    return { id, deleted: true };
+  remove(id: string): { message: string } {
+    return this.store.deleteProduct(id);
   }
 }
