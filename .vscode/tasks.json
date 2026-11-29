@@ -21,9 +21,15 @@
       "problemMatcher": []
     },
     {
-      "label": "LAB10: Run unit and e2e tests",
+      "label": "LAB10: Run unit tests",
       "type": "shell",
-      "command": "npm test -- --runInBand && npm run test:e2e -- --runInBand",
+      "command": "npm test -- --runInBand",
+      "problemMatcher": []
+    },
+    {
+      "label": "LAB10: Run e2e tests",
+      "type": "shell",
+      "command": "npm run test:e2e -- --runInBand",
       "problemMatcher": []
     }
   ]
