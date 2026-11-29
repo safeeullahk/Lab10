@@ -10,3 +10,4 @@ coverage/
 .vscode/*
 !.vscode/tasks.json
 !.vscode/launch.json
+data/\n

@@ -12,7 +12,7 @@ import { AllExceptionsFilter } from './common/filters/all-exceptions.filter';
 @Module({
   controllers: [AppController, ProductsController],
   providers: [
-    ProductsService,
+    { provide: ProductsService, useFactory: () => new ProductsService() },
     { provide: APP_GUARD, useClass: ApiKeyGuard },
     { provide: APP_INTERCEPTOR, useClass: LoggingInterceptor },
     { provide: APP_INTERCEPTOR, useClass: ResponseEnvelopeInterceptor },
