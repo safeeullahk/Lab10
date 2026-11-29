@@ -37,6 +37,35 @@ function updateCartCount() {
   });
 }
 
+async function refreshAuthNavigation() {
+  const nav = document.querySelector('header nav > div');
+  if (!nav) return;
+  const loginLink = nav.querySelector('a[href="login.html"]');
+  const signupLink = nav.querySelector('a[href="signup.html"]');
+  if (!loginLink || !signupLink) return;
+
+  try {
+    const result = await api('auth/me');
+    const account = result.account;
+    loginLink.textContent = `Hi, ${account.name}`;
+    loginLink.href = '#account';
+    signupLink.textContent = 'Log out';
+    signupLink.href = '#logout';
+    signupLink.className = 'btn btn-outline-dark btn-sm';
+    signupLink.addEventListener('click', async event => {
+      event.preventDefault();
+      try {
+        await api('auth/logout', { method: 'POST' });
+        window.location.assign('index.html');
+      } catch (error) {
+        showMessage(error.message || 'Could not log out.', 'danger');
+      }
+    }, { once: true });
+  } catch {
+    // A visitor without a session should continue to see Log in and Sign up.
+  }
+}
+
 function showMessage(message, type = 'success') {
   let box = document.querySelector('#store-message');
   if (!box) {
@@ -268,6 +297,7 @@ function setupAuth() {
 async function init() {
   const page = location.pathname.split('/').pop() || 'index.html';
   updateCartCount();
+  await refreshAuthNavigation();
   if (page === 'index.html') await renderProducts();
   else if (page === 'cart.html') renderCartPage();
   else if (page === 'checkout.html') renderCheckoutPage();
