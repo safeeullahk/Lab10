@@ -17,6 +17,13 @@ try {
   if (!home.includes('Form') || !home.includes('Field')) throw new Error('Storefront home page did not render.');
   console.log('✓ Original LAB9 storefront home page');
 
+  const storefrontScript = await request('/app.js', undefined, 200, 'Storefront interactions script');
+  for (const feature of ['data-view', 'data-add', 'renderCartPage', 'renderCheckoutPage', 'renderConfirmationPage']) {
+    if (!storefrontScript.includes(feature)) throw new Error(`Storefront interaction missing: ${feature}`);
+  }
+  console.log('✓ Product details, add-to-cart, cart, checkout and confirmation interactions');
+
+
   const bootstrapCss = await request('/assets/bootstrap/bootstrap.min.css', undefined, 200, 'Bootstrap stylesheet');
   if (!bootstrapCss.includes('.container') || !bootstrapCss.includes('.row')) {
     throw new Error('Bootstrap stylesheet was not served correctly.');
