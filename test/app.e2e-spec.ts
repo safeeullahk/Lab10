@@ -1,16 +1,23 @@
 import { INestApplication, ValidationPipe } from '@nestjs/common';
 import { Test } from '@nestjs/testing';
 import request from 'supertest';
+import { randomUUID } from 'node:crypto';
+import { rmSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
 import { AppModule } from '../src/app.module';
 
 describe('LAB10 request pipeline with the LAB9 product catalogue', () => {
   let app: INestApplication;
   const previousApiKey = process.env.API_KEY;
   const previousDbPath = process.env.DB_PATH;
+  const previousAuthDbPath = process.env.AUTH_DB_PATH;
+  const authDbPath = join(tmpdir(), `lab10-auth-${randomUUID()}.json`);
 
   beforeAll(async () => {
     process.env.API_KEY = 'test-key';
     process.env.DB_PATH = ':memory:';
+    process.env.AUTH_DB_PATH = authDbPath;
     const moduleRef = await Test.createTestingModule({ imports: [AppModule] }).compile();
     app = moduleRef.createNestApplication();
     app.setGlobalPrefix('api');
@@ -25,6 +32,8 @@ describe('LAB10 request pipeline with the LAB9 product catalogue', () => {
     if (app) await app.close();
     if (previousApiKey === undefined) delete process.env.API_KEY; else process.env.API_KEY = previousApiKey;
     if (previousDbPath === undefined) delete process.env.DB_PATH; else process.env.DB_PATH = previousDbPath;
+    if (previousAuthDbPath === undefined) delete process.env.AUTH_DB_PATH; else process.env.AUTH_DB_PATH = previousAuthDbPath;
+    rmSync(authDbPath, { force: true });
   });
 
   it('allows public health and catalogue requests with request IDs', async () => {
