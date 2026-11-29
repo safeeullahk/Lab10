@@ -2,6 +2,23 @@
 
 A practical NestJS 11 + TypeScript API demonstrating the HTTP request lifecycle with a working Products API and automated tests.
 
+## Run in VS Code (no Postman required)
+
+1. Open this repository folder in VS Code.
+2. Open **Terminal → New Terminal**.
+3. Run `npm install` once.
+4. Copy `.env.example` to `.env` and keep `API_KEY=development-key` for the local demo.
+5. Run `npm run start:dev` and leave that terminal running.
+6. Open a second terminal and run `npm run api:check`.
+
+You can also use **Terminal → Run Task**:
+- **LAB10: Start API** starts the NestJS development server.
+- **LAB10: Check API (health + protected products)** checks the public health endpoint, the authenticated Products endpoint, and verifies that a request without an API key is rejected.
+
+The VS Code debugger is available from **Run and Debug → LAB10: Debug API**.
+
+> The API key is deliberately required on protected routes. The 401 response is expected when the `x-api-key` header is missing or incorrect. The local smoke-check script reads `API_KEY` from `.env` and sends the header automatically. Do not commit your real `.env` file.
+
 ## Request lifecycle
 
 ```text
@@ -31,17 +48,9 @@ Middleware executes before guards; guards execute before interceptors; intercept
 - class-validator + class-transformer
 - Jest unit tests, Supertest end-to-end tests, GitHub Actions CI
 
-## Run locally
+## API endpoints
 
-```bash
-npm install
-cp .env.example .env
-npm run start:dev
-```
-
-API base URL: `http://localhost:3000/api`. Set `API_KEY`; the development fallback is `development-key`. Send it in the `x-api-key` header for protected endpoints. `GET /api/health` is public.
-
-## Endpoints
+Base URL: `http://localhost:3000/api`.
 
 | Method | Path | Auth | Purpose |
 | --- | --- | --- | --- |
@@ -53,19 +62,9 @@ API base URL: `http://localhost:3000/api`. Set `API_KEY`; the development fallba
 | PATCH | `/api/products/:id` | API key | Update product |
 | DELETE | `/api/products/:id` | API key | Delete product |
 
-Example:
+The API key is sent in the `x-api-key` request header. Success responses use `{ "success": true, "data": ... }`. Errors use `{ "success": false, "error": ... }`. Every response receives an `x-request-id` header.
 
-```bash
-curl http://localhost:3000/api/products -H "x-api-key: development-key"
-
-curl -X POST http://localhost:3000/api/products \
-  -H "x-api-key: development-key" -H "content-type: application/json" \
-  -d '{"name":"Keyboard","price":49.99,"stock":10}'
-```
-
-Success responses use `{ "success": true, "data": ... }`. Errors use `{ "success": false, "error": ... }`. Every response receives an `x-request-id` header.
-
-## Commands
+## Other commands
 
 - `npm run build` — compile
 - `npm run lint` — lint TypeScript
