@@ -42,7 +42,7 @@ describe('LAB10 request pipeline with the LAB9 product catalogue', () => {
     expect(denied.body.error.statusCode).toBe(401);
     const allowed = await request(app.getHttpServer()).get('/api/pipeline').set('x-api-key', 'test-key').expect(200);
     expect(allowed.body.success).toBe(true);
-    expect(allowed.body.data.stages).toContain('middleware');
+    expect(allowed.body.data.stages).toContain('request-context middleware');
     expect(allowed.body.data.user).toEqual({ apiKey: 'test-key' });
   });
 
