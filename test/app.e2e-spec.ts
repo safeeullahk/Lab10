@@ -5,8 +5,12 @@ import { AppModule } from '../src/app.module';
 
 describe('LAB10 request pipeline with the LAB9 product catalogue', () => {
   let app: INestApplication;
+  const previousApiKey = process.env.API_KEY;
+  const previousDbPath = process.env.DB_PATH;
+
   beforeAll(async () => {
     process.env.API_KEY = 'test-key';
+    process.env.DB_PATH = ':memory:';
     const moduleRef = await Test.createTestingModule({ imports: [AppModule] }).compile();
     app = moduleRef.createNestApplication();
     app.setGlobalPrefix('api');
@@ -16,7 +20,12 @@ describe('LAB10 request pipeline with the LAB9 product catalogue', () => {
     }));
     await app.init();
   });
-  afterAll(async () => app.close());
+
+  afterAll(async () => {
+    await app.close();
+    if (previousApiKey === undefined) delete process.env.API_KEY; else process.env.API_KEY = previousApiKey;
+    if (previousDbPath === undefined) delete process.env.DB_PATH; else process.env.DB_PATH = previousDbPath;
+  });
 
   it('allows public health and catalogue requests with request IDs', async () => {
     const health = await request(app.getHttpServer()).get('/api/health').expect(200);
@@ -34,6 +43,7 @@ describe('LAB10 request pipeline with the LAB9 product catalogue', () => {
     const allowed = await request(app.getHttpServer()).get('/api/pipeline').set('x-api-key', 'test-key').expect(200);
     expect(allowed.body.success).toBe(true);
     expect(allowed.body.data.stages).toContain('middleware');
+    expect(allowed.body.data.user).toEqual({ apiKey: 'test-key' });
   });
 
   it('validates product DTOs and preserves slug product identifiers', async () => {
