@@ -1,8 +1,8 @@
 import { ProductsService } from './products.service';
 
-describe('ProductsService', () => {
+describe('ProductsService (LAB9 store service)', () => {
   let service: ProductsService;
-  beforeEach(() => { service = new ProductsService(); });
+  beforeEach(() => { service = new ProductsService(':memory:'); });
 
   it('seeds the four LAB9 catalogue products', () => {
     expect(service.findAll().map(product => product.id)).toEqual(['headphones', 'backpack', 'lamp', 'bottle']);
@@ -20,7 +20,7 @@ describe('ProductsService', () => {
 
   it('deletes an existing product', () => {
     const product = service.create({ name: 'Mouse', description: 'Wireless mouse', category: 'Tech', price: 2000, image: 'images/bottle.svg' });
-    expect(service.remove(product.id)).toEqual({ id: product.id, deleted: true });
-    expect(service.findOne(product.id)).toBeUndefined();
+    expect(service.remove(product.id)).toEqual({ message: 'Product deleted.' });
+    expect(service.findOne(product.id)).toBeNull();
   });
 });
