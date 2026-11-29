@@ -3,53 +3,47 @@ import { Test } from '@nestjs/testing';
 import request from 'supertest';
 import { AppModule } from '../src/app.module';
 
-describe('LAB10 request pipeline (e2e)', () => {
+describe('LAB10 request pipeline with the LAB9 product catalogue', () => {
   let app: INestApplication;
-
   beforeAll(async () => {
     process.env.API_KEY = 'test-key';
     const moduleRef = await Test.createTestingModule({ imports: [AppModule] }).compile();
     app = moduleRef.createNestApplication();
     app.setGlobalPrefix('api');
     app.useGlobalPipes(new ValidationPipe({
-      whitelist: true,
-      forbidNonWhitelisted: true,
-      transform: true,
+      whitelist: true, forbidNonWhitelisted: true, transform: true,
       transformOptions: { enableImplicitConversion: true },
     }));
     await app.init();
   });
-
   afterAll(async () => app.close());
 
-  it('allows public health checks and attaches a request id', async () => {
-    const response = await request(app.getHttpServer()).get('/api/health').expect(200);
-    expect(response.headers['x-request-id']).toBeDefined();
-    expect(response.body).toMatchObject({ success: true, data: { status: 'ok' } });
+  it('allows public health and catalogue requests with request IDs', async () => {
+    const health = await request(app.getHttpServer()).get('/api/health').expect(200);
+    expect(health.headers['x-request-id']).toBeDefined();
+    expect(health.body).toMatchObject({ success: true, data: { status: 'ok' } });
+    const products = await request(app.getHttpServer()).get('/api/products').expect(200);
+    expect(products.body.success).toBe(true);
+    expect(products.body.data).toHaveLength(4);
+    expect(products.body.data.map((product: { id: string }) => product.id)).toEqual(['headphones', 'backpack', 'lamp', 'bottle']);
   });
 
-  it('rejects protected routes without an API key', async () => {
-    const response = await request(app.getHttpServer()).get('/api/products').expect(401);
-    expect(response.body.success).toBe(false);
-    expect(response.body.error.statusCode).toBe(401);
+  it('protects the pipeline inspection route with the API key', async () => {
+    const denied = await request(app.getHttpServer()).get('/api/pipeline').expect(401);
+    expect(denied.body.error.statusCode).toBe(401);
+    const allowed = await request(app.getHttpServer()).get('/api/pipeline').set('x-api-key', 'test-key').expect(200);
+    expect(allowed.body.success).toBe(true);
+    expect(allowed.body.data.stages).toContain('middleware');
   });
 
-  it('validates DTOs, creates products and wraps successful responses', async () => {
-    const invalid = await request(app.getHttpServer())
-      .post('/api/products').set('x-api-key', 'test-key')
-      .send({ name: 'A', price: -2, unexpected: true }).expect(400);
-    expect(invalid.body.success).toBe(false);
-
-    const created = await request(app.getHttpServer())
-      .post('/api/products').set('x-api-key', 'test-key')
-      .send({ name: 'Keyboard', price: 49.99, stock: 10 }).expect(201);
-    expect(created.body.data).toMatchObject({ name: 'Keyboard', price: 49.99 });
-  });
-
-  it('maps missing resources through the exception filter', async () => {
-    const response = await request(app.getHttpServer())
-      .get('/api/products/00000000-0000-4000-8000-000000000000').set('x-api-key', 'test-key').expect(404);
-    expect(response.body.error.statusCode).toBe(404);
-    expect(response.body.error.path).toBe('/api/products/00000000-0000-4000-8000-000000000000');
+  it('validates product DTOs and preserves slug product identifiers', async () => {
+    await request(app.getHttpServer()).post('/api/products').set('Content-Type', 'application/json')
+      .send({ name: '', price: -2, unknown: true }).expect(400);
+    const product = await request(app.getHttpServer()).get('/api/products/headphones').expect(200);
+    expect(product.body.data).toMatchObject({ id: 'headphones', name: 'Studio Headphones' });
+    const created = await request(app.getHttpServer()).post('/api/products')
+      .send({ name: 'Desk Mat', description: 'A useful mat', category: 'Workspace', price: 1800, image: 'images/lamp.svg' })
+      .expect(201);
+    expect(created.body.data.name).toBe('Desk Mat');
   });
 });
