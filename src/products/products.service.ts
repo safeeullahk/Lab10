@@ -43,7 +43,7 @@ export class ProductsService {
   }
 
   update(id: string, dto: UpdateProductDto): Product {
-    return this.store.updateProduct(id, dto as Record<string, unknown>);
+    return this.store.updateProduct(id, dto as unknown as Record<string, unknown>);
   }
 
   remove(id: string): { message: string } {
