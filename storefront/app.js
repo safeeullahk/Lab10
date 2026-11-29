@@ -5,8 +5,8 @@ const escapeHtml = value => String(value).replace(/[&<>"']/g, char => ({
   '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;',
 }[char]));
 
-async function api(path) {
-  const response = await fetch(`/api/${path}`);
+async function api(path, options = {}) {
+  const response = await fetch(`/api/${path}`, { credentials: 'same-origin', ...options });
   const type = response.headers.get('content-type') || '';
   const payload = type.includes('application/json') ? await response.json() : await response.text();
   if (!response.ok) {
@@ -35,6 +35,35 @@ function updateCartCount() {
   document.querySelectorAll('[href="cart.html"]').forEach(link => {
     link.innerHTML = count ? `Cart <span class="badge text-bg-light">${count}</span> &rarr;` : 'Cart &rarr;';
   });
+}
+
+async function refreshAuthNavigation() {
+  const nav = document.querySelector('header nav > div');
+  if (!nav) return;
+  const loginLink = nav.querySelector('a[href="login.html"]');
+  const signupLink = nav.querySelector('a[href="signup.html"]');
+  if (!loginLink || !signupLink) return;
+
+  try {
+    const result = await api('auth/me');
+    const account = result.account;
+    loginLink.textContent = `Hi, ${account.name}`;
+    loginLink.href = '#account';
+    signupLink.textContent = 'Log out';
+    signupLink.href = '#logout';
+    signupLink.className = 'btn btn-outline-dark btn-sm';
+    signupLink.addEventListener('click', async event => {
+      event.preventDefault();
+      try {
+        await api('auth/logout', { method: 'POST' });
+        window.location.assign('index.html');
+      } catch (error) {
+        showMessage(error.message || 'Could not log out.', 'danger');
+      }
+    }, { once: true });
+  } catch {
+    // A visitor without a session should continue to see Log in and Sign up.
+  }
 }
 
 function showMessage(message, type = 'success') {
@@ -233,24 +262,47 @@ function renderConfirmationPage() {
   </div></section>`;
 }
 
-function setupDemoAuth() {
+function setupAuth() {
   const form = document.querySelector('form');
-  if (!form || !['login.html', 'signup.html'].includes(location.pathname.split('/').pop())) return;
-  form.addEventListener('submit', event => {
+  const page = location.pathname.split('/').pop();
+  if (!form || !['login.html', 'signup.html'].includes(page)) return;
+
+  form.addEventListener('submit', async event => {
     event.preventDefault();
-    showMessage('This is a classroom demo: authentication is not connected and no credentials were saved.', 'info');
-    form.reset();
+    const button = form.querySelector('button[type="submit"]');
+    const originalLabel = button?.textContent;
+    if (button) { button.disabled = true; button.textContent = 'Please wait…'; }
+
+    try {
+      const payload = {
+        email: form.querySelector('#email')?.value.trim(),
+        password: form.querySelector('#password')?.value,
+      };
+      if (page === 'signup.html') payload.name = form.querySelector('#fullName')?.value.trim();
+      const result = await api(`auth/${page === 'signup.html' ? 'signup' : 'login'}`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(payload),
+      });
+      showMessage(`Welcome ${result.account.name}. Your account is ready.`, 'success');
+      window.location.assign('index.html');
+    } catch (error) {
+      showMessage(error.message || 'Authentication failed. Please try again.', 'danger');
+    } finally {
+      if (button) { button.disabled = false; button.textContent = originalLabel; }
+    }
   });
 }
 
 async function init() {
   const page = location.pathname.split('/').pop() || 'index.html';
   updateCartCount();
+  await refreshAuthNavigation();
   if (page === 'index.html') await renderProducts();
   else if (page === 'cart.html') renderCartPage();
   else if (page === 'checkout.html') renderCheckoutPage();
   else if (page === 'confirmation.html') renderConfirmationPage();
-  else if (page === 'login.html' || page === 'signup.html') setupDemoAuth();
+  else if (page === 'login.html' || page === 'signup.html') setupAuth();
 }
 
 init().catch(error => {

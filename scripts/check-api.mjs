@@ -35,6 +35,37 @@ try {
   }
   console.log('✓ Cart, checkout, confirmation, login and signup pages');
 
+  const testEmail = `lab10-${Date.now()}@example.test`;
+  const signupResponse = await fetch(`${base}/api/auth/signup`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ name: 'LAB10 Smoke Test', email: testEmail, password: 'smoke-test-password' }),
+  });
+  if (signupResponse.status !== 201) throw new Error(`Signup failed: HTTP ${signupResponse.status}`);
+  const signupPayload = await signupResponse.json();
+  if (!signupPayload.success || signupPayload.data.account.email !== testEmail) throw new Error('Signup response is invalid.');
+  const cookie = signupResponse.headers.get('set-cookie')?.split(';')[0];
+  if (!cookie || !signupResponse.headers.get('set-cookie')?.includes('HttpOnly')) throw new Error('Signup did not issue an HttpOnly session cookie.');
+
+  const meResponse = await fetch(`${base}/api/auth/me`, { headers: { Cookie: cookie } });
+  if (meResponse.status !== 200) throw new Error('The authenticated session could not be read.');
+
+  const logoutResponse = await fetch(`${base}/api/auth/logout`, {
+    method: 'POST',
+    headers: { Cookie: cookie },
+  });
+  if (logoutResponse.status !== 201) throw new Error('Logout failed.');
+  const expiredSession = await fetch(`${base}/api/auth/me`, { headers: { Cookie: cookie } });
+  if (expiredSession.status !== 401) throw new Error('Logout did not invalidate the session.');
+
+  const loginResponse = await fetch(`${base}/api/auth/login`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ email: testEmail, password: 'smoke-test-password' }),
+  });
+  if (loginResponse.status !== 201 || !(await loginResponse.json()).success) throw new Error('Login failed after signup.');
+  console.log('✓ Signup, login, HttpOnly session, current user and logout');
+
   const health = await request('/api/health', undefined, 200, 'Health');
   if (!health.success || health.data.status !== 'ok') throw new Error('Health endpoint response is invalid.');
   console.log('✓ Public health endpoint');
