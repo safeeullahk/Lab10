@@ -46,6 +46,40 @@ describe('LAB10 request pipeline with the LAB9 product catalogue', () => {
     expect(products.body.data.map((product: { id: string }) => product.id)).toEqual(['headphones', 'backpack', 'lamp', 'bottle']);
   });
 
+  it('supports signup, persistent cookie sessions, login, and logout', async () => {
+    const client = request.agent(app.getHttpServer());
+    const email = `student-${randomUUID()}@example.test`;
+
+    const signup = await client.post('/api/auth/signup')
+      .send({ name: 'Lab Student', email, password: 'secure-pass-123' })
+      .expect(201);
+    expect(signup.body).toMatchObject({
+      success: true,
+      data: { account: { name: 'Lab Student', email } },
+    });
+    expect(signup.body.data.account.password).toBeUndefined();
+    expect(signup.headers['set-cookie'][0]).toContain('HttpOnly');
+
+    const current = await client.get('/api/auth/me').expect(200);
+    expect(current.body.data.account.email).toBe(email);
+
+    await client.post('/api/auth/logout').expect(201);
+    await client.get('/api/auth/me').expect(401);
+
+    const login = await client.post('/api/auth/login')
+      .send({ email, password: 'secure-pass-123' })
+      .expect(201);
+    expect(login.body.data.account.email).toBe(email);
+    await client.get('/api/auth/me').expect(200);
+
+    await client.post('/api/auth/login')
+      .send({ email, password: 'incorrect-pass' })
+      .expect(401);
+    await client.post('/api/auth/signup')
+      .send({ name: 'Duplicate', email, password: 'secure-pass-123' })
+      .expect(409);
+  });
+
   it('protects the pipeline inspection route with the API key', async () => {
     const denied = await request(app.getHttpServer()).get('/api/pipeline').expect(401);
     expect(denied.body.error.statusCode).toBe(401);
