@@ -1,0 +1,36 @@
+{
+  "version": "2.0.0",
+  "tasks": [
+    {
+      "label": "LAB10: Install dependencies",
+      "type": "shell",
+      "command": "npm install",
+      "problemMatcher": []
+    },
+    {
+      "label": "LAB10: Start API",
+      "type": "shell",
+      "command": "npm run start:dev",
+      "isBackground": true,
+      "problemMatcher": []
+    },
+    {
+      "label": "LAB10: Check API (health + protected products)",
+      "type": "shell",
+      "command": "npm run api:check",
+      "problemMatcher": []
+    },
+    {
+      "label": "LAB10: Run unit tests",
+      "type": "shell",
+      "command": "npm test -- --runInBand",
+      "problemMatcher": []
+    },
+    {
+      "label": "LAB10: Run e2e tests",
+      "type": "shell",
+      "command": "npm run test:e2e -- --runInBand",
+      "problemMatcher": []
+    }
+  ]
+}
