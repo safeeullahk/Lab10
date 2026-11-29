@@ -15,10 +15,10 @@ export class AppController {
       stages: [
         'HTTP request',
         'middleware',
+        'route matching and handler resolution',
         'global guards',
         'global interceptors (before)',
-        'route matching and parameter extraction',
-        'pipes and validation',
+        'parameter extraction, pipes and validation',
         'controller',
         'service and dependency injection',
         'global interceptors (after)',
