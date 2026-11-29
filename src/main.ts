@@ -21,10 +21,9 @@ async function bootstrap(): Promise<void> {
     else if (req.path === '/app.js') target = resolve(process.cwd(), 'storefront/app.js');
     else if (/^\/images\/[a-zA-Z0-9_-]+\.svg$/.test(req.path)) target = resolve(process.cwd(), 'storefront', req.path.slice(1));
     else if (req.path === '/assets/bootstrap/bootstrap.min.css') {
-      target = [
-        resolve(process.cwd(), '..', 'assets', 'bootstrap', 'bootstrap.min.css'),
-        resolve(process.cwd(), '..', '..', 'assets', 'bootstrap', 'bootstrap.min.css'),
-      ].find(existsSync);
+      // Bootstrap is an npm dependency, so LAB10 serves its own stylesheet
+      // instead of relying on a sibling LAB9 directory.
+      target = resolve(process.cwd(), 'node_modules', 'bootstrap', 'dist', 'css', 'bootstrap.min.css');
     }
 
     if (!target) return next();
