@@ -23,7 +23,20 @@ npm run api:check
 
 - `/` — storefront with the four original products
 - `/cart.html`, `/checkout.html`, `/confirmation.html`
-- `/login.html`, `/signup.html`
+- `/login.html`, `/signup.html` — working account creation and sign-in with persistent sessions
+
+### Storefront authentication
+
+The login and signup forms call the NestJS authentication API. Signup creates an account; login verifies the password; both issue a seven-day `HttpOnly`, `SameSite=Lax` session cookie. The API stores salted `scrypt` password hashes (never plaintext passwords) and only stores SHA-256 hashes of session tokens. Accounts and sessions persist in `data/auth-store.json` by default; set `AUTH_DB_PATH` to choose another file. The browser navigation shows the signed-in account and provides a logout action. Use a unique email address when testing signup.
+
+| Method | Endpoint | Purpose |
+| --- | --- | --- |
+| POST | `/auth/signup` | Create account: `name`, `email`, `password` |
+| POST | `/auth/login` | Verify credentials and start a session |
+| GET | `/auth/me` | Return the current signed-in account |
+| POST | `/auth/logout` | Revoke the current session and clear its cookie |
+
+Authentication endpoints are public to the global diagnostic API-key guard; they enforce their own credential/session checks. Password minimum is eight characters.
 - Original product-specific cart, checkout, and confirmation examples are also retained in `storefront/`.
 
 The product catalogue is seeded with the original LAB9 products and is returned from `GET /api/products`. The front-end script unwraps the standard API response envelope before rendering the cards.
@@ -46,6 +59,10 @@ Base URL: `http://localhost:3000/api`.
 | --- | --- | --- |
 | GET | `/health` | Public |
 | GET | `/pipeline` | API key |
+| POST | `/auth/signup` | Public; creates account/session |
+| POST | `/auth/login` | Public; creates session |
+| GET | `/auth/me` | Session cookie |
+| POST | `/auth/logout` | Session cookie; revokes session |
 | GET | `/products` | Public |
 | GET | `/products/:id` | Public |
 | POST | `/products` | Public |
@@ -62,7 +79,7 @@ npm test -- --runInBand
 npm run api:check
 ```
 
-CI runs the build and automated tests on pull requests. The smoke check also verifies that the original storefront pages are served and that all four original catalogue products appear.
+CI runs the build and automated tests on pull requests. The smoke check verifies storefront pages and Bootstrap assets, signup/login/session/logout, and all four original catalogue products. Automated tests cover duplicate-account rejection and invalid credentials.
 
 ## Structure
 
