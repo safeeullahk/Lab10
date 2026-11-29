@@ -1,24 +1,10 @@
 import { Type } from 'class-transformer';
-import { IsInt, IsNotEmpty, IsNumber, IsOptional, IsString, Min, MinLength } from 'class-validator';
+import { IsInt, IsString, Min, MinLength, Matches } from 'class-validator';
 
 export class CreateProductDto {
-  @IsString()
-  @IsNotEmpty()
-  @MinLength(2)
-  name!: string;
-
-  @Type(() => Number)
-  @IsNumber({ maxDecimalPlaces: 2 })
-  @Min(0)
-  price!: number;
-
-  @IsOptional()
-  @IsString()
-  description?: string;
-
-  @IsOptional()
-  @Type(() => Number)
-  @IsInt()
-  @Min(0)
-  stock?: number;
+  @IsString() @MinLength(1) name!: string;
+  @IsString() @MinLength(1) description!: string;
+  @IsString() @MinLength(1) category!: string;
+  @Type(() => Number) @IsInt() @Min(1) price!: number;
+  @IsString() @Matches(/^images\/[a-zA-Z0-9_-]+\.svg$/) image!: string;
 }
